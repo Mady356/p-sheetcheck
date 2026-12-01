@@ -10,22 +10,19 @@ The goal is not to detect every possible Excel mistake. The goal is to make one 
 
 ## Current state
 
-Already present or partially complete:
-- Formula normalization exists on main and has tests.
-- A spreadsheet error taxonomy exists on main.
-- A dependency graph implementation exists on the `aneesh-dependency-graph` branch.
-- Benchmark files and synthetic corrupted workbooks exist on the `week2/andrei-formula-research` branch.
+On the integration branch:
+- Formula normalization is implemented and tested.
+- The error taxonomy is documented. Canonical CSV names and columns are in `benchmark/SCHEMA.md`.
+- The dependency graph is integrated and tested on its example workbook.
+- Ten checked benchmark rows and the matching clean and corrupted sales workbooks are in the repo. Forty more errors are not invented here.
+- Shared data types live in `src/models.py`. Extraction, mutation, both detectors, evaluation, and the CLI are interfaces only.
 
-Still missing or incomplete:
-- No shared workbook/formula extraction module on main.
-- Dependency graph work is not merged and does not yet have automated tests.
-- The synthetic benchmark branch does not include the mutation implementation described in its research note.
-- The benchmark CSV and taxonomy use inconsistent error names/schema.
-- Some CSV rows refer to corrupted workbook filenames that are not actually committed.
-- No baseline detector exists.
-- No evaluation harness exists.
-- No end-to-end command exists for analyzing a workbook.
-- There are no final experimental results.
+Still missing, and assigned for these two weeks:
+- Workbook extraction.
+- The structural detector, the baseline detector, and the evaluation harness.
+- The mutation engine and a benchmark of at least 50 errors.
+- A graph anomaly feature and the end-to-end command.
+- Experimental results. Do not invent them.
 
 ## Universal preparation for everyone
 
