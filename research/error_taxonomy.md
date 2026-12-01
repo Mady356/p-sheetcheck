@@ -1,4 +1,8 @@
 # Spreadsheet Error Taxonomy and Benchmark Specification
+
+The names in parentheses below are the category names to keep using. The CSV contract, including the alias `wrong_cell_reference` → `wrong_reference`, is `benchmark/SCHEMA.md`. `unit_scale_error` stays documented here and is outside the two-week evaluation set until this taxonomy is revised.
+
+
 Examples will be assuming there is a small income statement with years in columns B:D (FY2022 to FY2024) and line items in rows. e.g.
 | Row | Line Item | FY2022 (B) | FY2023 (C) | FY2024 (D) |
 |---|---|---:|---:|---:|

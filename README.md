@@ -34,8 +34,17 @@ See `WEEK_2_ASSIGNMENTS.md` for shared readings and individual responsibilities.
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+python -m pytest
 ```
+
+`python -m pytest` from the repository root runs the tests.
+
+## What runs today
+
+`src/normalize.py` rewrites A1 formulas relative to the cell that contains them. `src/dependency_graph.py` builds a directed graph of formula references. `benchmark/errors.csv` records ten checked errors in the sales workbook. Shared record types are in `src/models.py`. Extraction, detectors, mutation, evaluation, and `python -m src.cli` are interfaces with no detection logic yet.
+
+The next two weeks are specified in `FINAL_TWO_WEEKS.md`. How the pieces merge is `FINAL_INTEGRATION_PLAN.md`. The benchmark columns are `benchmark/SCHEMA.md`.
 
 ## Working agreement
 
-For Week 2, each person owns one task, but all outputs should be committed to this repository. Keep changes small, document assumptions, and use a separate branch for your assignment before opening a pull request.
+Each person owns one task. Keep changes small, document assumptions, and use a separate branch before opening a pull request.
