@@ -1,15 +1,23 @@
-"""Directed cell-dependency graph.
+"""Directed cell-dependency graph and graph anomaly detector.
 
 An edge runs from a referenced cell to the formula that uses it.
 Whole-column refs, whole-row refs, and names are skipped.
 Ranges larger than 10,000 cells are skipped.
 """
 
+import re
+from collections import Counter, defaultdict
+
 import networkx as nx
 from openpyxl import load_workbook
 from openpyxl.formula import Tokenizer
-from openpyxl.utils.cell import range_boundaries, get_column_letter
-import re
+from openpyxl.utils.cell import (
+    range_boundaries,
+    get_column_letter,
+    coordinate_to_tuple,
+)
+
+from src.models import Finding
 
 
 def build_dependency_graph(path):
@@ -65,11 +73,107 @@ def build_dependency_graph(path):
                                         f"{sheet_name}!{ref}",
                                         formula_cell
                                     )
+
                         except (TypeError, ValueError):
                             pass
 
     workbook.close()
     return graph
+
+
+def _signature_from_graph(graph, sheet, coordinate):
+    """Calculate relative offsets using an existing graph."""
+    row, col = coordinate_to_tuple(coordinate.upper())
+    node = f"{sheet}!{coordinate.upper()}"
+
+    offsets = []
+
+    if node not in graph:
+        return tuple()
+
+    for precedent in graph.predecessors(node):
+        _, ref = precedent.rsplit("!", 1)
+        ref_row, ref_col = coordinate_to_tuple(ref)
+
+        offsets.append((ref_row - row, ref_col - col))
+
+    return tuple(sorted(offsets))
+
+
+def dependency_signature(path, sheet, coordinate):
+    """Return a sorted tuple of (row offset, column offset)
+    pairs for each direct precedent of a formula.
+
+    Absolute and relative references are treated the same
+    because the graph removes dollar signs.
+
+    Repeated references to the same cell are collapsed by
+    the directed graph. Sheet identity is not included
+    in the offsets.
+    """
+    graph = build_dependency_graph(path)
+
+    return _signature_from_graph(graph, sheet, coordinate)
+
+
+def detect_graph(path) -> list[Finding]:
+    """Flag formulas whose dependency signature differs
+    from the dominant signature in the same column.
+    """
+    graph = build_dependency_graph(path)
+    workbook = load_workbook(path, data_only=False)
+
+    findings = []
+
+    for sheet in workbook.worksheets:
+        columns = defaultdict(list)
+
+        for row in sheet.iter_rows():
+            for cell in row:
+                if cell.data_type != "f":
+                    continue
+
+                signature = _signature_from_graph(
+                    graph, sheet.title, cell.coordinate
+                )
+
+                columns[cell.column].append(
+                    (cell.coordinate, signature)
+                )
+
+        for formulas in columns.values():
+            if len(formulas) < 3:
+                continue
+
+            counts = Counter(
+                signature for _, signature in formulas
+            )
+
+            dominant, count = counts.most_common(1)[0]
+
+            if count <= len(formulas) / 2:
+                continue
+
+            for coordinate, signature in formulas:
+                if signature != dominant:
+                    findings.append(
+                        Finding(
+                            workbook=str(path),
+                            sheet=sheet.title,
+                            cell=coordinate,
+                            detector="graph",
+                            anomaly_type="dependency_mismatch",
+                            observed_pattern=str(signature),
+                            expected_pattern=str(dominant),
+                            explanation=(
+                                f"Unusual dependency offsets: "
+                                f"{signature}; expected {dominant}"
+                            )
+                        )
+                    )
+
+    workbook.close()
+    return findings
 
 
 if __name__ == "__main__":
@@ -89,3 +193,4 @@ if __name__ == "__main__":
             print(f"\nFormula cell: {node}")
             print("Depends on:", list(graph.predecessors(node)))
             print("Used by:", list(graph.successors(node)))
+            
